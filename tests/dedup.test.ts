@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { openDatabase, type AppDatabase } from "../src/lib/db";
 import { notifications, priceHistory, watchedItems, type WatchedItem } from "../src/lib/db/schema";
 import { recordCheck, type SendEmail } from "../src/lib/record";
@@ -38,14 +38,15 @@ async function withDb(
 
 async function addProduct(
   database: AppDatabase,
-  targetPrice: number | null = null
+  targetPrice: number | null = null,
+  preferredSize: string | null = null
 ): Promise<WatchedItem> {
   await database.insert(watchedItems).values({
     id: "shirt",
     url: "https://example.com/products/trail-wool-shirt",
     title: "Trail Wool Shirt",
     notes: null,
-    preferredSize: null,
+    preferredSize,
     targetPrice,
     active: true,
     createdAt: new Date("2026-01-01T00:00:00Z"),
@@ -251,6 +252,149 @@ function stub(id: string, title: string): WatchedItem {
     createdAt: new Date("2026-01-01T00:00:00Z"),
   };
 }
+
+test("a price history alerts at a 20 percent drop and not before", async () => {
+  await withDb(async (database) => {
+    const item = await addProduct(database);
+    const sent: string[] = [];
+    const sendEmail: SendEmail = async ({ subject }) => {
+      sent.push(subject);
+      return { ok: true, delivered: true };
+    };
+
+    const first = await recordCheck(database, item, reading(100), {
+      now: new Date("2026-07-01T00:00:00Z"),
+      sendEmail,
+    });
+    const small = await recordCheck(database, item, reading(90), {
+      now: new Date("2026-07-02T00:00:00Z"),
+      sendEmail,
+    });
+    const dropped = await recordCheck(database, item, reading(72), {
+      now: new Date("2026-07-03T00:00:00Z"),
+      sendEmail,
+    });
+    const rose = await recordCheck(database, item, reading(80), {
+      now: new Date("2026-07-04T00:00:00Z"),
+      sendEmail,
+    });
+
+    const history = await database
+      .select()
+      .from(priceHistory)
+      .orderBy(asc(priceHistory.checkedAt));
+    const notes = await database.select().from(notifications);
+
+    assert.equal(first.recorded, true);
+    assert.equal(first.alerted, false);
+    assert.equal(small.recorded, true);
+    assert.equal(small.alerted, false);
+    assert.equal(dropped.recorded, true);
+    assert.equal(dropped.alerted, true);
+    assert.match(dropped.alertReason ?? "", /Dropped 20\.0%/);
+    assert.equal(rose.recorded, true);
+    assert.equal(rose.alerted, false);
+    assert.equal(history.length, 4);
+    assert.deepEqual(
+      history.map((row) => row.price),
+      [100, 90, 72, 80]
+    );
+    assert.equal(notes.length, 1);
+    assert.equal(notes[0]?.price, 72);
+    assert.equal(sent.length, 1);
+  });
+});
+
+test("a target in the price history alerts when the price reaches it", async () => {
+  await withDb(async (database) => {
+    const item = await addProduct(database, 25);
+    const sent: string[] = [];
+    const sendEmail: SendEmail = async ({ text }) => {
+      sent.push(text);
+      return { ok: true, delivered: true };
+    };
+
+    const above = await recordCheck(database, item, reading(40), {
+      now: new Date("2026-08-01T00:00:00Z"),
+      sendEmail,
+    });
+    const hit = await recordCheck(database, item, reading(25), {
+      now: new Date("2026-08-02T00:00:00Z"),
+      sendEmail,
+    });
+
+    assert.equal(above.alerted, false);
+    assert.equal(hit.alerted, true);
+    assert.match(hit.alertReason ?? "", /Hit target/);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0] ?? "", /Now: \$25\.00/);
+    assert.match(sent[0] ?? "", /was \$40\.00/);
+  });
+});
+
+test("a drop while the preferred size is out of stock does not alert", async () => {
+  await withDb(async (database) => {
+    const item = await addProduct(database, null, "L");
+    const sendEmail: SendEmail = async () => {
+      throw new Error("email should not be called");
+    };
+
+    await recordCheck(database, item, reading(50), {
+      now: new Date("2026-09-01T00:00:00Z"),
+      sendEmail,
+    });
+    const dropped = await recordCheck(
+      database,
+      item,
+      { ...reading(30), sizeAvailable: false },
+      {
+        now: new Date("2026-09-02T00:00:00Z"),
+        sendEmail,
+      }
+    );
+
+    const history = await database.select().from(priceHistory);
+    const notes = await database.select().from(notifications);
+    assert.equal(dropped.recorded, true);
+    assert.equal(dropped.alerted, false);
+    assert.match(dropped.alertReason ?? "", /Size L is not available/);
+    assert.equal(history.length, 2);
+    assert.equal(notes.length, 0);
+  });
+});
+
+test("a stock change at the same price is stored and does not alert", async () => {
+  await withDb(async (database) => {
+    const item = await addProduct(database);
+    const sendEmail: SendEmail = async () => {
+      throw new Error("email should not be called");
+    };
+
+    await recordCheck(database, item, reading(48), {
+      now: new Date("2026-10-01T00:00:00Z"),
+      sendEmail,
+    });
+    const soldOut = await recordCheck(
+      database,
+      item,
+      { ...reading(48), inStock: false },
+      {
+        now: new Date("2026-10-02T00:00:00Z"),
+        sendEmail,
+      }
+    );
+
+    const history = await database
+      .select()
+      .from(priceHistory)
+      .orderBy(asc(priceHistory.checkedAt));
+    assert.equal(soldOut.recorded, true);
+    assert.equal(soldOut.alerted, false);
+    assert.equal(history.length, 2);
+    assert.equal(history[1]?.inStock, false);
+    assert.equal(history[1]?.price, 48);
+  });
+});
 
 test("one failing product does not drop the rest of the run", async () => {
   const items = [stub("a", "First"), stub("b", "Second")];
