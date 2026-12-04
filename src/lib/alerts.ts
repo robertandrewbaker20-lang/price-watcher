@@ -58,6 +58,7 @@ export function buildAlertContent(params: {
   previousPrice: number | null;
   reason: string;
   sizeNote?: string | null;
+  phrases?: string[];
 }) {
   const name = params.title || "Watched product";
   const was =
@@ -71,6 +72,7 @@ export function buildAlertContent(params: {
     name,
     `Now: ${formatUsd(params.currentPrice)}${was}`,
     `Why: ${params.reason}`,
+    ...(params.phrases ?? []),
     size,
     "",
     params.url,

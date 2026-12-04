@@ -27,6 +27,8 @@ test("scrapeFromHtml prefers JSON-LD over other dollar amounts", async () => {
   assert.equal(product.inStock, true);
   assert.equal(product.image, "https://example.com/shirt.jpg");
   assert.equal(product.error, undefined);
+  assert.equal(product.reader, "jsonld");
+  assert.equal(product.wasPrice, null);
 });
 
 test("scrapeFromHtml reads a sold-out fixture price and title", async () => {
@@ -54,6 +56,8 @@ test("scrapeFromHtml reads a meta price when JSON-LD is missing", () => {
   const product = scrapeFromHtml(html, "https://example.com/products/camp-mug");
   assert.equal(product.title, "Camp Mug");
   assert.equal(product.price, 12.5);
+  assert.equal(product.reader, "meta");
+  assert.equal(product.wasPrice, 40);
   assert.equal(product.error, undefined);
 });
 
@@ -74,6 +78,50 @@ test("scrapeFromHtml skips a broken JSON-LD block and still reads the title", ()
   const product = scrapeFromHtml(html, "https://example.com/products/field-cap");
   assert.equal(product.title, "Field Cap");
   assert.equal(product.price, 19);
+});
+
+test("scrapeFromHtml records a JSON-LD list price above the selling price", () => {
+  const html = `
+    <html><head>
+      <script type="application/ld+json">
+        {
+          "@type": "Product",
+          "name": "Wool Beanie",
+          "offers": {
+            "@type": "Offer",
+            "price": "18.00",
+            "priceCurrency": "USD",
+            "priceSpecification": {
+              "@type": "UnitPriceSpecification",
+              "price": "28.00",
+              "priceType": "https://schema.org/ListPrice"
+            }
+          }
+        }
+      </script>
+    </head><body><p>Shipping $4.00</p></body></html>
+  `;
+  const product = scrapeFromHtml(html, "https://example.com/products/wool-beanie");
+  assert.equal(product.price, 18);
+  assert.equal(product.reader, "jsonld");
+  assert.equal(product.wasPrice, 28);
+});
+
+test("scrapeFromHtml records a strikethrough price and ignores shipping", () => {
+  const html = `
+    <html><head>
+      <title>Canvas Tote</title>
+      <meta property="product:price:amount" content="24.00" />
+    </head>
+    <body>
+      <p>Shipping from $5.00</p>
+      <del>$36.00</del>
+    </body></html>
+  `;
+  const product = scrapeFromHtml(html, "https://example.com/products/canvas-tote");
+  assert.equal(product.price, 24);
+  assert.equal(product.reader, "meta");
+  assert.equal(product.wasPrice, 36);
 });
 
 test("detectSite only matches the real store hosts", () => {

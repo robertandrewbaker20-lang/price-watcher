@@ -1,0 +1,12 @@
+{
+  "marker": "Tin Kettle",
+  "title": "Tin Kettle",
+  "price": null,
+  "currency": "USD",
+  "inStock": true,
+  "wasPrice": null,
+  "reader": null,
+  "error": "AI price rejected: more than a 5x change from the last price",
+  "lastPrice": 20,
+  "lastCurrency": "USD"
+}

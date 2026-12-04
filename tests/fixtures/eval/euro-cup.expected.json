@@ -1,0 +1,12 @@
+{
+  "marker": "Euro Cup",
+  "title": "Euro Cup",
+  "price": null,
+  "currency": "EUR",
+  "inStock": true,
+  "wasPrice": null,
+  "reader": null,
+  "error": "AI price rejected: currency is EUR, expected USD",
+  "lastPrice": 15,
+  "lastCurrency": "USD"
+}

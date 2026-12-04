@@ -4,8 +4,10 @@ import {
   parsePrice,
   priceFromJsonLd,
   titleFromHtml,
+  wasPriceFromHtml,
+  wasPriceFromJsonLd,
 } from "./parse";
-import type { ScrapeResult } from "./types";
+import type { PriceReader, ScrapeResult } from "./types";
 
 export function scrapeFromHtml(html: string, url: string): ScrapeResult {
   const products = extractJsonLdProducts(html);
@@ -16,6 +18,8 @@ export function scrapeFromHtml(html: string, url: string): ScrapeResult {
   let currency = "USD";
   let inStock: boolean | null = null;
   let image: string | null = null;
+  let reader: PriceReader | null = null;
+  let wasPrice: number | null = null;
 
   if (product) {
     title =
@@ -26,6 +30,8 @@ export function scrapeFromHtml(html: string, url: string): ScrapeResult {
     price = offerInfo.price;
     currency = offerInfo.currency || "USD";
     inStock = offerInfo.inStock;
+    if (price != null) reader = "jsonld";
+    wasPrice = wasPriceFromJsonLd(product, price);
     if (typeof product.image === "string") image = product.image;
     else if (Array.isArray(product.image) && typeof product.image[0] === "string")
       image = product.image[0];
@@ -43,6 +49,11 @@ export function scrapeFromHtml(html: string, url: string): ScrapeResult {
       parsePrice(metaContent(html, "product:price:amount")) ??
       parsePrice(metaContent(html, "og:price:amount")) ??
       parsePrice(metaContent(html, "twitter:data1"));
+    if (price != null) {
+      reader = "meta";
+      const metaCurrency = metaContent(html, "product:price:currency");
+      if (metaCurrency) currency = metaCurrency;
+    }
   }
 
   if (!image) {
@@ -57,6 +68,10 @@ export function scrapeFromHtml(html: string, url: string): ScrapeResult {
     if (bodyMatch) price = parsePrice(bodyMatch[1]);
   }
 
+  if (wasPrice == null) {
+    wasPrice = wasPriceFromHtml(html, price);
+  }
+
   const ok = price != null;
   return {
     title: title?.slice(0, 300) ?? null,
@@ -65,10 +80,13 @@ export function scrapeFromHtml(html: string, url: string): ScrapeResult {
     inStock,
     sizeAvailable: null,
     image,
+    wasPrice,
+    reader,
     raw: {
       source: "generic",
       url,
       jsonLdCount: products.length,
+      reader,
     },
     error: ok ? undefined : "Could not extract a price from this page",
   };

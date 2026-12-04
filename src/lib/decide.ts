@@ -6,11 +6,16 @@ export function toObservation(input: {
   inStock?: boolean | null;
   sizeAvailable?: boolean | null;
   error?: string | null;
+  wasPrice?: number | null;
 }): PriceObservation {
   const error = input.error?.trim() ?? "";
   let price: number | null = null;
   if (input.price != null && Number.isFinite(input.price)) {
     price = Math.round(input.price * 100) / 100;
+  }
+  let wasPrice: number | null = null;
+  if (input.wasPrice != null && Number.isFinite(input.wasPrice) && input.wasPrice > 0) {
+    wasPrice = Math.round(input.wasPrice * 100) / 100;
   }
   const currency = input.currency?.trim() ?? "";
   return {
@@ -19,6 +24,7 @@ export function toObservation(input: {
     inStock: input.inStock ?? null,
     sizeAvailable: input.sizeAvailable ?? null,
     error: error.length > 0 ? error : null,
+    wasPrice,
   };
 }
 
@@ -41,7 +47,8 @@ function sameObservation(a: PriceObservation, b: PriceObservation): boolean {
     a.currency === b.currency &&
     a.inStock === b.inStock &&
     a.sizeAvailable === b.sizeAvailable &&
-    a.error === b.error
+    a.error === b.error &&
+    priceCents(a.wasPrice) === priceCents(b.wasPrice)
   );
 }
 

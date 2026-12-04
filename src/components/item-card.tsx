@@ -16,6 +16,7 @@ import {
   setManualPrice,
   toggleItem,
 } from "@/actions/items";
+import type { DealAssessment } from "@/lib/deal";
 import type { PriceHistoryRow, WatchedItem } from "@/lib/db/schema";
 import { formatPct, formatUsd, pctChange } from "@/lib/utils";
 import { PriceChart } from "./price-chart";
@@ -24,9 +25,15 @@ import { detectSite } from "@/lib/sites";
 export function ItemCard({
   item,
   history,
+  deal,
+  failing,
+  readByAi,
 }: {
   item: WatchedItem;
   history: PriceHistoryRow[];
+  deal: DealAssessment;
+  failing: boolean;
+  readByAi: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -86,6 +93,16 @@ export function ItemCard({
                 {item.lastSizeAvailable === false && item.preferredSize && (
                   <span className="pw-chip pw-chip-warn">Size out</span>
                 )}
+                {failing && (
+                  <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                    This page is failing
+                  </span>
+                )}
+                {readByAi && (
+                  <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                    Read by AI
+                  </span>
+                )}
               </div>
               <h3 className="truncate text-base font-semibold tracking-tight text-slate-900">
                 {displayTitle}
@@ -115,6 +132,25 @@ export function ItemCard({
                   }`}
                 >
                   {formatPct(change)} vs prior
+                </p>
+              )}
+              {deal.label && (
+                <p className={`text-sm font-medium ${dealTone(deal.label)}`}>
+                  {deal.label}
+                </p>
+              )}
+              {deal.wasPriceFlag && deal.wasPriceFlag !== deal.label && (
+                <p className="text-sm font-medium text-rose-700">
+                  {deal.wasPriceFlag}
+                </p>
+              )}
+              {deal.historyDays >= 30 && deal.low30 != null && (
+                <p className="text-xs text-slate-500">
+                  30-day low {formatUsd(deal.low30)}
+                  {deal.historyDays >= 90 && deal.low90 != null
+                    ? ` · 90-day low ${formatUsd(deal.low90)}`
+                    : ""}
+                  {deal.typical != null ? ` · usual ${formatUsd(deal.typical)}` : ""}
                 </p>
               )}
             </div>
@@ -185,7 +221,7 @@ export function ItemCard({
       </div>
 
       <div className="border-t border-slate-100/80 px-5 pb-2 pt-4 sm:px-6">
-        <PriceChart history={history} />
+        <PriceChart history={history.slice(-60)} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-100/80 px-5 py-3 sm:px-6">
@@ -244,4 +280,16 @@ export function ItemCard({
       )}
     </article>
   );
+}
+
+function dealTone(label: string): string {
+  if (
+    label === "Lowest in 90 days" ||
+    label === "Lowest in 30 days" ||
+    label === "Lower than usual"
+  ) {
+    return "text-emerald-700";
+  }
+  if (label === "Higher than usual") return "text-amber-700";
+  return "text-slate-500";
 }

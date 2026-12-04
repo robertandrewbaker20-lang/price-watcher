@@ -1,5 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { buildAlertContent, shouldAlertPriceDrop } from "./alerts";
+import { assessDeal, dealPhrases } from "./deal";
 import { DROP_THRESHOLD_PCT } from "./domain";
 import {
   priceCents,
@@ -7,6 +8,7 @@ import {
   shouldSendAlert,
   toObservation,
 } from "./decide";
+import { nextFailureStreak } from "./health";
 import type { AppDatabase } from "./db";
 import {
   notifications,
@@ -34,6 +36,7 @@ export type CheckResult = {
   emailNote: string | null;
   recorded: boolean;
   alertReason: string | null;
+  dealLabel: string | null;
 };
 
 export type SendEmail = (params: {
@@ -63,8 +66,7 @@ export async function recordCheck(
     .select()
     .from(priceHistory)
     .where(eq(priceHistory.itemId, current.id))
-    .orderBy(desc(priceHistory.checkedAt))
-    .limit(1);
+    .orderBy(desc(priceHistory.checkedAt));
   const latestRow = history[0] ?? null;
   const latest = latestRow
     ? toObservation({
@@ -73,6 +75,7 @@ export async function recordCheck(
         inStock: latestRow.inStock,
         sizeAvailable: latestRow.sizeAvailable,
         error: latestRow.error,
+        wasPrice: latestRow.wasPrice,
       })
     : null;
   const next = toObservation(scraped);
@@ -94,8 +97,26 @@ export async function recordCheck(
       checkedAt: now,
       rawData: JSON.stringify(scraped.raw ?? {}),
       error: next.error,
+      reader: scraped.reader ?? null,
+      wasPrice: next.wasPrice,
     });
   }
+
+  const accepted = next.price != null && next.error == null;
+  const points = history.flatMap((row) => {
+    if (row.price == null || row.error) return [];
+    return [{ price: row.price, checkedAt: noteTime(row.checkedAt) }];
+  });
+  if (recorded && accepted && next.price != null) {
+    points.push({ price: next.price, checkedAt: now.getTime() });
+  }
+  const deal = assessDeal({
+    points,
+    currentPrice: accepted ? next.price : null,
+    wasPrice: accepted ? next.wasPrice : null,
+    now: now.getTime(),
+  });
+  const phrases = dealPhrases(deal);
 
   await database
     .update(watchedItems)
@@ -111,6 +132,13 @@ export async function recordCheck(
           : current.lastSizeAvailable,
       lastImage: scraped.image ?? current.lastImage,
       lastError: next.error,
+      consecutiveFailures: nextFailureStreak(
+        current.consecutiveFailures ?? 0,
+        accepted
+      ),
+      lastSuccessAt: accepted ? now : current.lastSuccessAt,
+      lastReader: accepted ? (scraped.reader ?? null) : current.lastReader,
+      lastWasPrice: accepted ? next.wasPrice : current.lastWasPrice,
     })
     .where(eq(watchedItems.id, current.id));
 
@@ -163,6 +191,7 @@ export async function recordCheck(
       previousPrice: current.lastPrice,
       reason: decision.reason ?? "Price drop",
       sizeNote,
+      phrases,
     });
     const subject = retryFailed && priorAtPrice ? priorAtPrice.subject : built.subject;
     const text =
@@ -229,6 +258,7 @@ export async function recordCheck(
     emailNote,
     recorded,
     alertReason,
+    dealLabel: phrases.length > 0 ? phrases.join(". ") : null,
   };
 }
 

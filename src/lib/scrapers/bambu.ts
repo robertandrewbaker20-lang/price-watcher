@@ -32,6 +32,7 @@ export async function scrapeBambu(ctx: ScrapeContext): Promise<ScrapeResult> {
         if (parsed == null) continue;
         base.price = parsed;
         base.error = undefined;
+        if (!base.reader) base.reader = "site";
         break;
       }
     }

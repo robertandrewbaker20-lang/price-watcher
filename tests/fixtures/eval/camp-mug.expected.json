@@ -1,0 +1,12 @@
+{
+  "marker": "Camp Mug",
+  "title": "Camp Mug",
+  "price": 12.5,
+  "currency": "USD",
+  "inStock": true,
+  "wasPrice": null,
+  "reader": "ai",
+  "error": null,
+  "lastPrice": null,
+  "lastCurrency": "USD"
+}

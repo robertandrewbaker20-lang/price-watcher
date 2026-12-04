@@ -3,12 +3,14 @@ import { listItemsWithHistory } from "@/actions/items";
 import { AddItemForm } from "@/components/add-item-form";
 import { CheckAllButton } from "@/components/check-all-button";
 import { ItemCard } from "@/components/item-card";
+import { assessDeal, type DealPoint } from "@/lib/deal";
 import { DROP_THRESHOLD_PCT } from "@/lib/domain";
+import { pageIsFailing } from "@/lib/health";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const items = await listItemsWithHistory();
+  const { items, now } = await listItemsWithHistory();
   const active = items.filter(({ item }) => item.active).length;
   const withPrice = items.filter(({ item }) => item.lastPrice != null).length;
 
@@ -36,7 +38,8 @@ export default async function HomePage() {
             <span className="font-medium text-indigo-600">
               {DROP_THRESHOLD_PCT}% drop
             </span>{" "}
-            or at your target price.
+            or at your target price. Each card says if that price is low for
+            the item.
           </p>
         </div>
         <CheckAllButton />
@@ -79,7 +82,19 @@ export default async function HomePage() {
           ) : (
             <div className="space-y-4">
               {items.map(({ item, history }) => (
-                <ItemCard key={item.id} item={item} history={history} />
+                <ItemCard
+                  key={item.id}
+                  item={item}
+                  history={history}
+                  deal={assessDeal({
+                    points: historyPoints(history),
+                    currentPrice: item.lastPrice,
+                    wasPrice: item.lastWasPrice,
+                    now,
+                  })}
+                  failing={pageIsFailing(item.consecutiveFailures)}
+                  readByAi={item.lastReader === "ai" && item.lastPrice != null}
+                />
               ))}
             </div>
           )}
@@ -87,10 +102,31 @@ export default async function HomePage() {
       </div>
 
       <footer className="mt-14 text-center text-xs text-slate-400">
-        Local tracker. SQLite keeps the history. Playwright reads the page.
+        Local tracker. SQLite keeps the history. Playwright reads the page. A
+        local model can read a page when the price is missing.
       </footer>
     </div>
   );
+}
+
+function historyPoints(
+  history: { price: number | null; checkedAt: Date | string | number | null }[]
+): DealPoint[] {
+  return history.flatMap((row) => {
+    const checkedAt = checkedAtMs(row.checkedAt);
+    if (checkedAt == null) return [];
+    return [{ price: row.price, checkedAt }];
+  });
+}
+
+function checkedAtMs(value: Date | string | number | null): number | null {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "number") return value;
+  if (typeof value === "string") {
+    const parsed = new Date(value).getTime();
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  return null;
 }
 
 function Stat({

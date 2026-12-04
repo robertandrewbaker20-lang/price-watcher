@@ -249,6 +249,10 @@ function stub(id: string, title: string): WatchedItem {
     lastSizeAvailable: null,
     lastImage: null,
     lastError: null,
+    consecutiveFailures: 0,
+    lastSuccessAt: null,
+    lastReader: null,
+    lastWasPrice: null,
     createdAt: new Date("2026-01-01T00:00:00Z"),
   };
 }
@@ -410,6 +414,7 @@ test("one failing product does not drop the rest of the run", async () => {
       emailNote: null,
       recorded: true,
       alertReason: null,
+      dealLabel: null,
     };
   });
 

@@ -9,7 +9,9 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "check": "tsx scripts/check-prices.ts"
+    "check": "tsx scripts/check-prices.ts",
+    "watch": "tsx scripts/check-prices.ts --watch",
+    "eval:extract": "tsx scripts/eval-extract.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.1",

@@ -1,0 +1,12 @@
+{
+  "marker": "Zero Sample",
+  "title": "Zero Sample",
+  "price": null,
+  "currency": "USD",
+  "inStock": false,
+  "wasPrice": null,
+  "reader": null,
+  "error": "AI price rejected: price must be greater than zero",
+  "lastPrice": null,
+  "lastCurrency": "USD"
+}
