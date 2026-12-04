@@ -1,8 +1,11 @@
 # Price Watcher
 
+[![CI](https://github.com/robertandrewbaker20-lang/price-watcher/actions/workflows/ci.yml/badge.svg)](https://github.com/robertandrewbaker20-lang/price-watcher/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 I wanted to know when things I buy drop in price, without opening the product page myself.
 
-This runs on your machine. There is no hosted demo. Playwright needs a process that can stay up, and the price history is a SQLite file. A serverless host stops the scrape at a time limit. It also has nowhere durable to keep that file.
+Runs locally. There is no hosted demo. Playwright needs a process that can stay up, and the price history is a SQLite file. A serverless host stops the scrape at a time limit. It also has nowhere durable to keep that file.
 
 ## What I built
 
@@ -46,14 +49,13 @@ flowchart TD
 - Recharts, for the price chart
 - Resend, for email when you set a key
 
-## Run locally
+## Runs locally
 
-You need Node 20 or newer. These steps were run on Node 22.
+You need Node 24. No environment variables are required. Copy `.env.example` to `.env.local` only when you want email or a login password.
 
 ```bash
-npm install
+npm ci
 npx playwright install chromium
-cp .env.example .env.local
 npm run dev
 ```
 
@@ -66,6 +68,8 @@ npm run typecheck
 npm run build
 npm run check -- --dry-run
 ```
+
+GitHub Actions runs lint, typecheck, test, and build on Node 24.
 
 `npm run check` only checks products you have already added.
 
@@ -100,11 +104,11 @@ A bad email, an unknown `PW_CHANNEL`, or a password without a long enough `SESSI
 
 ## Tests
 
-`npm test` checks three things.
+`npm test` needs no environment variables and does not use the network.
 
-- Prices parsed from fixture HTML, including a page that also shows a shipping price.
-- When a drop, a target price, or an out-of-stock size should alert.
-- A repeated reading does not add a row or a second alert, and a failed send can be retried once.
+- Prices, titles, and stock parsed from fixture HTML, including a page that also shows a shipping price and a page that is out of stock.
+- A stored price history alerts on a 20 percent drop or a target price, and stays quiet on a smaller drop or a rise.
+- An out-of-stock preferred size does not alert. A repeated reading does not add a row or a second alert, and a failed send can be retried once.
 - A correct password sets a signed cookie that the gate accepts. A wrong password, a tampered cookie, and an expired cookie do not.
 
 The tests do not launch a browser. The browser run is the one written up in [docs/check-run.txt](docs/check-run.txt).
@@ -123,6 +127,12 @@ Duluth Trading often blocks a bare browser. That scraper uses the store's produc
 
 Returning to a price you were already emailed about does not send a second email. A drop that happens while the preferred size is out of stock is not replayed later as a percentage drop, because the stored price has already moved. A later reading can still alert if it hits the target.
 
+## Decisions
+
+- The page parser takes the price from JSON-LD, then from product meta tags, and only then from a dollar amount with cents in the text. A bare `$12` is ignored, so a shipping line does not become the product price.
+- A check writes a history row when the price, stock, size, or error changed. It sends one alert per price. A failed send is retried. Coming back to a price that already alerted does not send again.
+- A 20 percent drop or a target price fires the alert. If you set a size and that size is out of stock, the alert does not fire.
+
 ## Built with AI
 
-I directed this in Cursor, with Grok. I set the alert rules, checked the scrapers against pages, and kept the behavior that the tests and the local run showed.
+Built with AI coding tools (Cursor cloud agents), reviewed by Robert. The alert rules, the scrapers, and the tests were checked against the local run.
