@@ -8,6 +8,7 @@ export type PriceObservation = {
   inStock: boolean | null;
   sizeAvailable: boolean | null;
   error: string | null;
+  wasPrice: number | null;
 };
 
 export type AlertRule = {

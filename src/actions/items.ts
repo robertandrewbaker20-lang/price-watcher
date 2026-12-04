@@ -4,9 +4,10 @@ import { desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { checkAllActive, checkItem, getItemHistory } from "@/lib/check";
-import { getDb } from "@/lib/db";
+import { getDb, watchLockPath } from "@/lib/db";
 import { watchedItems } from "@/lib/db/schema";
 import { recordCheck } from "@/lib/record";
+import { createProcessLock } from "@/lib/schedule";
 import { detectSite } from "@/lib/sites";
 import { formatUsd, newId } from "@/lib/utils";
 
@@ -158,7 +159,13 @@ export async function checkItemNow(itemId: string): Promise<ActionState> {
 
 export async function checkAllNow(): Promise<ActionState> {
   try {
-    const results = await checkAllActive();
+    const outcome = await createProcessLock(watchLockPath()).run(() =>
+      checkAllActive()
+    );
+    if (outcome.status === "skipped") {
+      return { ok: false, message: "A check is already running." };
+    }
+    const results = outcome.value;
     revalidatePath("/");
     const errors = results.filter((r) => r.error).length;
     const alerts = results.filter((r) => r.alerted).length;
@@ -189,10 +196,12 @@ export async function setManualPrice(
   const result = await recordCheck(getDb(), item, {
     title: item.title,
     price,
-    currency: "USD",
+    currency: item.lastCurrency ?? "USD",
     inStock: item.lastInStock,
     sizeAvailable: item.lastSizeAvailable,
     image: item.lastImage,
+    wasPrice: item.lastWasPrice,
+    reader: null,
     raw: { source: "manual" },
   });
 
@@ -212,15 +221,16 @@ export async function setManualPrice(
 }
 
 export async function listItemsWithHistory() {
+  const now = Date.now();
   const items = await getDb()
     .select()
     .from(watchedItems)
     .orderBy(desc(watchedItems.createdAt));
   const withHistory = await Promise.all(
     items.map(async (item) => {
-      const history = await getItemHistory(item.id, 40);
+      const history = await getItemHistory(item.id, 400);
       return { item, history: history.reverse() };
     })
   );
-  return withHistory;
+  return { items: withHistory, now };
 }

@@ -15,6 +15,10 @@ export const watchedItems = sqliteTable("watched_items", {
   lastSizeAvailable: integer("last_size_available", { mode: "boolean" }),
   lastImage: text("last_image"),
   lastError: text("last_error"),
+  consecutiveFailures: integer("consecutive_failures").notNull().default(0),
+  lastSuccessAt: integer("last_success_at", { mode: "timestamp_ms" }),
+  lastReader: text("last_reader"),
+  lastWasPrice: real("last_was_price"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
@@ -30,6 +34,8 @@ export const priceHistory = sqliteTable("price_history", {
   checkedAt: integer("checked_at", { mode: "timestamp_ms" }).notNull(),
   rawData: text("raw_data"),
   error: text("error"),
+  reader: text("reader"),
+  wasPrice: real("was_price"),
 });
 
 export const notifications = sqliteTable("notifications", {

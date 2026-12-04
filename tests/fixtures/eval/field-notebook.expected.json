@@ -1,0 +1,12 @@
+{
+  "marker": "Field Notebook",
+  "title": "Field Notebook",
+  "price": 9,
+  "currency": "USD",
+  "inStock": false,
+  "wasPrice": 14,
+  "reader": "ai",
+  "error": null,
+  "lastPrice": null,
+  "lastCurrency": "USD"
+}

@@ -1,5 +1,6 @@
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import fs from "fs";
 import path from "path";
 import * as schema from "./schema";
@@ -10,6 +11,14 @@ function defaultDataDir(): string {
   const configured = process.env.DATA_DIR?.trim();
   if (configured) return configured;
   return path.join(process.cwd(), "data");
+}
+
+export function dataDirectory(): string {
+  return defaultDataDir();
+}
+
+export function watchLockPath(): string {
+  return path.join(defaultDataDir(), "watch.lock");
 }
 
 export function openDatabase(dataDir: string): {
@@ -90,6 +99,7 @@ export function openDatabase(dataDir: string): {
   }
 
   const db = drizzle(sqlite, { schema });
+  migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
   return { db, close: () => sqlite.close() };
 }
 

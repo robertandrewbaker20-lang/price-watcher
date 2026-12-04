@@ -155,6 +155,8 @@ export async function scrapeDuluth(ctx: ScrapeContext): Promise<ScrapeResult> {
             : Boolean(product.inventory?.orderable),
         sizeAvailable: sizeInfo.sizeAvailable,
         image,
+        reader: "site",
+        wasPrice: null,
         raw: {
           source: "duluth-api",
           requestedId: productId,

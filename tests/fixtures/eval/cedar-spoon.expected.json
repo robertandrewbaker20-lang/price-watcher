@@ -1,0 +1,12 @@
+{
+  "marker": "Cedar Spoon",
+  "title": "Cedar Spoon",
+  "price": 18,
+  "currency": "USD",
+  "inStock": true,
+  "wasPrice": 24,
+  "reader": "ai",
+  "error": null,
+  "lastPrice": null,
+  "lastCurrency": "USD"
+}

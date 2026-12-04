@@ -1,0 +1,12 @@
+{
+  "marker": "Creek Bottle",
+  "title": "Creek Bottle",
+  "price": 22,
+  "currency": "USD",
+  "inStock": true,
+  "wasPrice": null,
+  "reader": "ai",
+  "error": null,
+  "lastPrice": 22,
+  "lastCurrency": "USD"
+}
