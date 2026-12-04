@@ -29,6 +29,21 @@ test("scrapeFromHtml prefers JSON-LD over other dollar amounts", async () => {
   assert.equal(product.error, undefined);
 });
 
+test("scrapeFromHtml reads a sold-out fixture price and title", async () => {
+  const html = await readFile(
+    path.join(process.cwd(), "tests/fixtures/camp-lantern.html"),
+    "utf8"
+  );
+  const product = scrapeFromHtml(html, "https://example.com/products/camp-lantern");
+
+  assert.equal(product.title, "Camp Lantern");
+  assert.equal(product.price, 64);
+  assert.equal(product.currency, "USD");
+  assert.equal(product.inStock, false);
+  assert.equal(product.image, "https://example.com/lantern.jpg");
+  assert.equal(product.error, undefined);
+});
+
 test("scrapeFromHtml reads a meta price when JSON-LD is missing", () => {
   const html = `
     <html><head>

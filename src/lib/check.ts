@@ -5,8 +5,6 @@ import { priceHistory, watchedItems, type WatchedItem } from "./db/schema";
 import { recordCheck, type CheckResult } from "./record";
 import { scrapeProduct } from "./scrapers";
 
-export type { CheckResult };
-
 function errorResult(item: WatchedItem, err: unknown): CheckResult {
   const message = err instanceof Error ? err.message : String(err);
   return {

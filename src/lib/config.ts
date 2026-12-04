@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { DROP_THRESHOLD_PCT } from "./domain";
 
-export { DROP_THRESHOLD_PCT };
-
 const DEFAULT_FROM = "Price Watcher <onboarding@resend.dev>";
 
 const MIN_SESSION_SECRET = 16;

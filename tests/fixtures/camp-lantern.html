@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Example Outfitters | Camp Lantern</title>
+    <meta property="og:title" content="Ignored when JSON-LD has a name" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "Camp Lantern",
+        "image": "https://example.com/lantern.jpg",
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": "64.00",
+          "availability": "https://schema.org/OutOfStock"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <p>Shipping from $8.00</p>
+    <p class="related">Spare globe $4.00</p>
+  </body>
+</html>

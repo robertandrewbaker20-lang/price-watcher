@@ -4,14 +4,8 @@
   --background: #f4f7fb;
   --foreground: #0b1220;
   --card: rgba(255, 255, 255, 0.78);
-  --card-solid: #ffffff;
-  --muted: #5b6b84;
   --line: rgba(15, 23, 42, 0.08);
-  --accent: #4f46e5;
-  --accent-2: #06b6d4;
-  --accent-3: #8b5cf6;
   --success: #059669;
-  --danger: #e11d48;
   --glow: rgba(79, 70, 229, 0.18);
 }
 
