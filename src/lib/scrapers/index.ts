@@ -5,9 +5,6 @@ import { scrapeFromHtml } from "./generic";
 import { detectSite } from "../sites";
 import type { ScrapeContext, ScrapeResult } from "./types";
 
-export type { ScrapeResult, ScrapeContext };
-export { detectSite };
-
 async function scrapeOnce(ctx: ScrapeContext): Promise<ScrapeResult> {
   const site = detectSite(ctx.url);
   try {

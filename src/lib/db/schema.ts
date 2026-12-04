@@ -47,4 +47,3 @@ export const notifications = sqliteTable("notifications", {
 
 export type WatchedItem = typeof watchedItems.$inferSelect;
 export type PriceHistoryRow = typeof priceHistory.$inferSelect;
-export type NotificationRow = typeof notifications.$inferSelect;
