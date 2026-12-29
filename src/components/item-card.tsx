@@ -224,7 +224,7 @@ export function ItemCard({
         <PriceChart history={history.slice(-60)} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100/80 px-5 py-3 sm:px-6">
+      <div className="grid grid-cols-2 items-center justify-items-start gap-2 border-t border-slate-100/80 px-5 py-3 sm:flex sm:flex-wrap sm:px-6">
         <button
           type="button"
           disabled={pending}
@@ -268,7 +268,7 @@ export function ItemCard({
               run(() => deleteItem(item.id));
             }
           }}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60"
+          className="inline-flex items-center justify-self-end gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 sm:ml-auto sm:justify-self-auto"
         >
           <Trash2 className="h-3.5 w-3.5" /> Remove
         </button>
