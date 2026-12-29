@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { format } from "date-fns";
+import { format, isSameDay } from "date-fns";
 
 type Point = {
   checkedAt: Date | string | number | null;
@@ -18,7 +18,7 @@ type Point = {
 
 export function PriceChart({ history }: { history: Point[] }) {
   const gradientId = useId().replace(/:/g, "");
-  const data = history
+  const points = history
     .filter((h) => h.price != null)
     .map((h) => {
       const d =
@@ -27,15 +27,20 @@ export function PriceChart({ history }: { history: Point[] }) {
           : h.checkedAt
             ? new Date(h.checkedAt)
             : null;
-      return {
-        label: d && !Number.isNaN(d.getTime()) ? format(d, "h:mm a") : "",
-        full:
-          d && !Number.isNaN(d.getTime())
-            ? format(d, "MMM d, yyyy h:mm a")
-            : "",
-        price: h.price as number,
-      };
+      const date = d && !Number.isNaN(d.getTime()) ? d : null;
+      return { date, price: h.price as number };
     });
+  const dated = points.flatMap((point) => (point.date ? [point.date] : []));
+  const firstDate = dated[0];
+  const spansDays =
+    firstDate != null && dated.some((date) => !isSameDay(date, firstDate));
+  const data = points.map((point) => ({
+    label: point.date
+      ? format(point.date, spansDays ? "MMM d" : "h:mm a")
+      : "",
+    full: point.date ? format(point.date, "MMM d, yyyy h:mm a") : "",
+    price: point.price,
+  }));
 
   if (data.length < 2) {
     return (
@@ -71,7 +76,7 @@ export function PriceChart({ history }: { history: Point[] }) {
             dataKey="label"
             tickLine={false}
             axisLine={false}
-            tick={{ fill: "#94a3b8", fontSize: 11 }}
+            tick={{ fill: "#475569", fontSize: 11 }}
             interval="preserveStartEnd"
           />
           <YAxis
@@ -79,7 +84,7 @@ export function PriceChart({ history }: { history: Point[] }) {
             width={44}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: "#94a3b8", fontSize: 11 }}
+            tick={{ fill: "#475569", fontSize: 11 }}
             tickFormatter={(v) => `$${Number(v).toFixed(0)}`}
           />
           <Tooltip
